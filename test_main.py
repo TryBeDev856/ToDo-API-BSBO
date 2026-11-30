@@ -43,7 +43,7 @@ class TodoApiTests(unittest.TestCase):
             "by_quadrant": {"Q1": 1, "Q2": 1, "Q3": 1, "Q4": 1},
             "by_status": {"completed": 1, "pending": 3},
         })
-        with patch("main.tasks_db", []):
+        with patch("routers.tasks.tasks_db", []):
             result = client.get("/tasks/stats").json()
         self.assertEqual(result["total_tasks"], 0)
         self.assertEqual(result["by_quadrant"], dict.fromkeys(("Q1", "Q2", "Q3", "Q4"), 0))
