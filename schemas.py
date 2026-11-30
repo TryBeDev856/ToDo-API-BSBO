@@ -61,6 +61,7 @@ class TaskResponse(BaseModel):
     deadline_at: datetime | None
     days_until_deadline: int | None
     status_message: str
+    user_id: int | None
 
 
 class DeadlineRow(BaseModel):

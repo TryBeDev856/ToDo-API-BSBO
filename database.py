@@ -46,9 +46,9 @@ DbSession = Annotated[AsyncSession, Depends(get_async_session)]
 
 
 async def init_db() -> None:
-    from models import Task
+    import models
     async with get_engine().begin() as connection:
-        await connection.run_sync(Task.metadata.create_all)
+        await connection.run_sync(models.Task.metadata.create_all)
         await connection.execute(text(
             "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline_at TIMESTAMPTZ"
         ))
@@ -56,4 +56,11 @@ async def init_db() -> None:
             "UPDATE tasks SET is_urgent = FALSE, quadrant = "
             "CASE WHEN is_important THEN 'Q2' ELSE 'Q4' END "
             "WHERE deadline_at IS NULL AND (is_urgent OR quadrant IN ('Q1', 'Q3'))"
+        ))
+        await connection.execute(text(
+            "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS user_id INTEGER "
+            "REFERENCES users(id) ON DELETE CASCADE"
+        ))
+        await connection.execute(text(
+            "CREATE INDEX IF NOT EXISTS ix_tasks_user_id ON tasks(user_id)"
         ))
