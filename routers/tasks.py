@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, status
+
+from schemas import TaskCreate
 
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -50,12 +52,32 @@ tasks_db: list[dict[str, Any]] = [
     },
 ]
 
-QUADRANTS = ("Q1", "Q2", "Q3", "Q4")
+QUADRANTS_BY_PRIORITY = {
+    (True, True): "Q1",
+    (True, False): "Q2",
+    (False, True): "Q3",
+    (False, False): "Q4",
+}
+QUADRANTS = tuple(QUADRANTS_BY_PRIORITY.values())
 
 
 @router.get("")
 async def get_all_tasks() -> dict[str, Any]:
     return {"count": len(tasks_db), "tasks": tasks_db}
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def create_task(task: TaskCreate) -> dict[str, Any]:
+    global tasks_db
+    entry = {
+        "id": max((item["id"] for item in tasks_db), default=0) + 1,
+        **task.model_dump(),
+        "quadrant": QUADRANTS_BY_PRIORITY[task.is_important, task.is_urgent],
+        "completed": False,
+        "created_at": datetime.now(),
+    }
+    tasks_db = [*tasks_db, entry]
+    return {"message": "Запись успешно создана!", "task": entry}
 
 
 @router.get("/quadrant/{quadrant}")
