@@ -6,7 +6,8 @@ import sys
 
 from sqlalchemy import func, select, text
 
-from database import QUADRANTS_BY_PRIORITY, get_async_session, get_engine, init_db, tasks_db
+from database import get_async_session, get_engine, init_db
+from seed_tasks import QUADRANTS_BY_PRIORITY, tasks_db
 from models import Task
 
 

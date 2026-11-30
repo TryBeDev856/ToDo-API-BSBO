@@ -1,27 +1,46 @@
-# Главный файл приложения
-from typing import Any
 
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI, Response
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from database import DbSession, get_engine, init_db
 from routers import stats, tasks
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        await init_db()
+        yield
+    finally:
+        await get_engine().dispose()
+
 
 app = FastAPI(
     title="ToDo лист API",
-    description="API для управления задачами с использованием матрицы Эйзенхауэра",
-    version="1.0.0",
+    description="Управление задачами по матрице Эйзенхауэра",
+    version="2.0.0",
     contact={"name": "Зюбин А. Д."},
+    lifespan=lifespan,
 )
 
-app.include_router(stats.router, prefix="/api/v1")
-app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(tasks.router, prefix="/api/v2")
+app.include_router(stats.router, prefix="/api/v2")
 
 
 @app.get("/")
-async def get_info() -> dict[str, Any]:
-    return {
-        "message": "Привет, студент!",
-        "api_title": app.title,
-        "api_description": app.description,
-        "api_version": app.version,
-        "api_author": app.contact["name"],
-    }
+async def get_info() -> dict[str, str]:
+    return {"message":"ToDo API", "version":app.version, "database":"PostgreSQL",
+            "docs":"/docs", "redoc":"/redoc"}
+
+
+@app.get("/health")
+async def health(db: DbSession, response: Response) -> dict[str, str]:
+    try:
+        await db.execute(text("SELECT 1"))
+    except (SQLAlchemyError, OSError):
+        response.status_code = 503
+        return {"status":"unavailable", "database":"disconnected"}
+    return {"status":"healthy", "database":"connected"}

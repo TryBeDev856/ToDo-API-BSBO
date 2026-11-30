@@ -1,53 +1,28 @@
+
 # ToDo API — матрица Эйзенхауэра
 
-Учебное API на Python, FastAPI и Uvicorn. Четыре задачи хранятся
-в памяти. API создаёт и возвращает задачи, фильтрует их и считает статистику.
-Данные, добавленные при работе сервера, сбрасываются после перезапуска.
+Учебное API на FastAPI, SQLAlchemy и PostgreSQL. FastAPI создаёт Swagger UI на /docs и ReDoc на /redoc.
 
 ## Запуск
 
-Выполните из папки проекта в Git Bash на Windows.
+В PowerShell из папки проекта:
 
     python -m venv venv
-    source venv/Scripts/activate
-    python -m pip install -r requirements.txt
-    python -m uvicorn main:app --reload
+    .\venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\venv\Scripts\python.exe check_connection.py --seed
+    .\venv\Scripts\python.exe -m uvicorn main:app --reload
 
-Swagger UI — http://127.0.0.1:8000/docs. ReDoc — http://127.0.0.1:8000/redoc.
+Перед проверкой задайте DATABASE_URL в локальном .env. Для Supabase подойдёт строка Session pooler из окна Connect с sslmode=require. Пароль со специальными символами в URI требует процентного кодирования. .env исключён из Git. Ключ --seed заполняет только пустую таблицу.
 
-## Маршруты
+## API
 
-| Метод и путь | Что возвращает |
-| --- | --- |
-| GET / | Приветствие и метаданные API |
-| GET /api/v1/tasks | Все задачи и их количество |
-| POST /api/v1/tasks | Новая задача с присвоенным ID и квадрантом |
-| GET /api/v1/tasks/quadrant/Q1 | Задачи квадранта Q1 (доступны Q1–Q4) |
-| GET /api/v1/stats | Всего задач, по квадрантам и статусам |
-| GET /api/v1/tasks/status/completed | Выполненные задачи (pending — незавершённые) |
-| GET /api/v1/tasks/search?q=проект | Поиск по названию или описанию |
-| GET /api/v1/tasks/1 | Задача по числовому ID |
-| PUT /api/v1/tasks/1 | Обновление переданных полей |
-| PATCH /api/v1/tasks/1/complete | Отметка о выполнении |
-| DELETE /api/v1/tasks/1 | Удаление, HTTP 204 |
+- GET / и GET /health показывают версию и состояние соединения.
+- GET и POST /api/v2/tasks возвращают список и создают задачу.
+- GET /api/v2/tasks/quadrant/Q1, GET /api/v2/tasks/status/pending и GET /api/v2/tasks/search?q=проект фильтруют задачи.
+- GET, PUT и DELETE /api/v2/tasks/1 читают, обновляют и удаляют задачу. PATCH /api/v2/tasks/1/complete отмечает её выполненной.
+- GET /api/v2/stats считает задачи по квадрантам и статусам.
+- GET /api/v2/stats/deadlines возвращает сроки незавершённых задач.
 
-Поиск игнорирует регистр и пробелы по краям запроса. Для запроса
-короче двух символов сервер возвращает 422, для поиска без совпадений — 404.
-
-## Создание задачи
-
-В Swagger UI отправьте в POST /api/v1/tasks, например:
-
-    {"title": "Подготовить отчёт", "is_important": true, "is_urgent": false}
-
-Сервер создаст задачу в Q2 и вернёт 201. Поле description необязательно.
-Название должно содержать от 3 до 100 символов после удаления крайних
-пробелов. Признаки важности и срочности принимают булевы значения и строки true/false.
-Неверный тип, отсутствующее обязательное или лишнее поле дают 422.
-
-## Проверка
-
-    python -m pip install -r requirements-dev.txt
-    python -m unittest -v
+Для POST передайте название, булеву важность и при необходимости deadline_at. Формат дедлайна — дата ISO (до конца дня по Москве) или дата и время с часовым поясом. Остаток считают в календарных днях по Москве. Три дня и меньше означают срочную задачу. Список задач и статистика читают PostgreSQL.
 
 Автор — Зюбин А. Д., БСБО-12-23.
