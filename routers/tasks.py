@@ -1,12 +1,12 @@
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import Select, or_, select
 
 from database import DbSession
-from deadlines import QUADRANTS, days_until, priority
+from deadlines import MOSCOW, QUADRANTS, days_until, priority
 from models import Task
 from schemas import TaskCreate, TaskResponse, TaskUpdate
 
@@ -90,6 +90,14 @@ async def search_tasks(q: Annotated[str, Query(min_length=2)], db: DbSession) ->
     if not tasks:
         raise HTTPException(404, "Задачи по запросу не найдены")
     return tasks
+
+
+@router.get("/today")
+async def get_tasks_due_today(db: DbSession) -> list[TaskResponse]:
+    day = datetime.now(MOSCOW).date()
+    start = datetime.combine(day, time.min, tzinfo=MOSCOW)
+    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=MOSCOW)
+    return await results(db, select(Task).where(Task.deadline_at >= start, Task.deadline_at < end))
 
 
 @router.get("/{task_id}")

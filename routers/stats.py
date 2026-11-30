@@ -36,3 +36,17 @@ async def get_deadlines(db: DbSession) -> list[DeadlineRow]:
                     deadline_at=deadline, days_until_deadline=days_until(deadline, now))
         for task in stored if (deadline := task.deadline_at) is not None
     ]
+
+
+@router.get("/timing")
+async def get_timing_stats(db: DbSession) -> dict[str, int]:
+    now = datetime.now(timezone.utc)
+    pending = Task.completed.is_(False)
+    completed = Task.completed.is_(True)
+    result = await db.execute(select(
+        func.count().filter(completed, Task.completed_at <= Task.deadline_at).label("completed_on_time"),
+        func.count().filter(completed, Task.completed_at > Task.deadline_at).label("completed_late"),
+        func.count().filter(pending, Task.deadline_at >= now).label("on_plan_pending"),
+        func.count().filter(pending, Task.deadline_at < now).label("overtime_pending"),
+    ).select_from(Task))
+    return dict(result.mappings().one())

@@ -7,15 +7,22 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from database import DbSession, get_engine, init_db
 from routers import stats, tasks
+from scheduler import start_scheduler, update_task_urgency
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    engine = get_engine()
     try:
         await init_db()
-        yield
+        await update_task_urgency()
+        scheduler = start_scheduler()
+        try:
+            yield
+        finally:
+            scheduler.shutdown(wait=False)
     finally:
-        await get_engine().dispose()
+        await engine.dispose()
 
 
 app = FastAPI(
