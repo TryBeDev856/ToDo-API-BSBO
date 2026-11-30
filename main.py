@@ -12,9 +12,8 @@ app = FastAPI(
     contact={"name": "Зюбин А. Д."},
 )
 
-# Сначала статический /tasks/stats, затем роутер с /tasks/{task_id}.
-app.include_router(stats.router)
-app.include_router(tasks.router)
+app.include_router(stats.router, prefix="/api/v1")
+app.include_router(tasks.router, prefix="/api/v1")
 
 
 @app.get("/")
